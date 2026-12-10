@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ritmo — Sueño & Tareas Diarias</title>
+  <!-- Ícono personalizado (SVG) para pestañas, marcadores y pantalla de inicio en iPhone -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a0a0c'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%2310b981' stroke-width='2.5'/%3E%3Cpath d='M42.5 38.5A15.5 15.5 0 0 1 25.5 21.5a15.5 15.5 0 0 1 1.6-6.9A16 16 0 1 0 49.4 36.9a15.5 15.5 0 0 1-6.9 1.6z' fill='%2334d399'/%3E%3Ccircle cx='44' cy='20' r='3' fill='%23facc15'/%3E%3C/svg%3E"
+  />
+  <link
+    rel="apple-touch-icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230a0a0c'/%3E%3Crect x='4' y='4' width='172' height='172' rx='36' fill='none' stroke='%2310b981' stroke-width='5'/%3E%3Cpath d='M120 108A44 44 0 0 1 72 60a44 44 0 0 1 4.5-19.5A45 45 0 1 0 139.5 103.5 44 44 0 0 1 120 108z' fill='%2334d399'/%3E%3Ccircle cx='124' cy='56' r='8' fill='%23facc15'/%3E%3C/svg%3E"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#0a0a0c',
+            bgCard: '#141418',
+            bgCardHover: '#1a1a20',
+            borderSubtle: '#26262c',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0a0a0c;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Scrollbar sutil y moderno */
+    ::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #141418;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e2e36;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #42424d;
+    }
+
+    /* Cuadrícula tipo GitHub / Sleep Calendar: 7 filas (Lun-Dom) por columnas semanales */
+    .sleep-grid {
+      display: grid;
+      grid-template-rows: repeat(7, minmax(0, 1fr));
+      grid-auto-flow: column;
+      gap: 4px;
+    }
+
+    .sleep-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    @media (min-width: 640px) {
+      .sleep-dot {
+        width: 13px;
+        height: 13px;
+      }
+      .sleep-grid {
+        gap: 5px;
+      }
+    }
+
+    .sleep-dot:hover {
+      transform: scale(1.35);
+      z-index: 10;
+    }
+
+    /* Animación suave de entrada */
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Barra Superior / Navegación -->
+  <header class="sticky top-0 z-30 bg-[#0a0a0c]/90 backdrop-blur-md border-b border-[#26262c]">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Marca y Fecha Actual -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-700 flex items-center justify-center shadow-lg shadow-emerald-950/50">
+            <svg class="w-4 h-4 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-semibold tracking-tight text-zinc-100 leading-none">Ritmo</h1>
+            <p id="header-today-label" class="text-xs text-zinc-400 mt-1">Miércoles, 9 dic 2026</p>
+          </div>
+        </div>
+
+        <!-- Botón de respaldo / menú rápido en móvil -->
+        <button id="btn-open-data-modal" title="Opciones de datos" class="sm:hidden p-2 rounded-xl bg-[#141418] border border-[#26262c] text-zinc-400 hover:text-zinc-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Pestañas Principales -->
+      <nav class="flex items-center gap-1.5 bg-[#141418] p-1 rounded-2xl border border-[#26262c] w-full sm:w-auto">
+        <button id="tab-sleep" onclick="switchTab('sleep')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all bg-zinc-800 text-white shadow-sm">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+          Sueño
+        </button>
+        <button id="tab-tasks" onclick="switchTab('tasks')" class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Tareas
+        </button>
+      </nav>
+
+      <!-- Botón de datos en escritorio -->
+      <button id="btn-open-data-modal-desktop" onclick="openDataModal()" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141418] hover:bg-[#1a1a20] border border-[#26262c] text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+        </svg>
+        Datos
+      </button>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 1: APARTADO DE SUEÑO               -->
+    <!-- ========================================== -->
+    <section id="view-sleep" class="space-y-6 fade-in">
+
+      <!-- Entrada Rápida de Horas Dormidas -->
+      <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4 sm:p-6 shadow-xl shadow-black/30">
+        <div class="flex flex-col lg:flex-row lg:items-end gap-4">
+          <div class="flex-1">
+            <label for="sleep-hours-input" class="block text-sm font-medium text-zinc-200 mb-1.5">
+              Pon las horas que dormiste hoy
+            </label>
+            <div class="relative">
+              <input
+                id="sleep-hours-input"
+                type="text"
+                inputmode="text"
+                placeholder="Ej: 7.5, 7h 30m, 7:30 o 8"
+                class="w-full bg-[#0a0a0c] border border-[#26262c] focus:border-emerald-500/70 focus:ring-2 focus:ring-emerald-500/20 rounded-xl px-4 py-3 text-base text-white placeholder-zinc-500 outline-none transition-all"
+              />
+              <span id="sleep-parsed-preview" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg hidden">
+                7h 30m
+              </span>
+            </div>
+          </div>
+
+          <div class="w-full lg:w-48">
+            <label for="sleep-date-input" class="block text-sm font-medium text-zinc-400 mb-1.5">
+              Fecha del registro
+            </label>
+            <input
+              id="sleep-date-input"
+              type="date"
+              class="w-full bg-[#0a0a0c] border border-[#26262c] focus:border-emerald-500/70 rounded-xl px-3.5 py-3 text-sm text-zinc-200 outline-none transition-all"
+            />
+          </div>
+
+          <div class="flex gap-2 w-full lg:w-auto">
+            <button
+              onclick="saveSleepEntry()"
+              class="flex-1 lg:flex-initial bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-zinc-950 font-semibold px-6 py-3 rounded-xl transition-all shadow-lg shadow-emerald-950/40 flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              Guardar / Registrar
+            </button>
+            <button
+              id="btn-delete-sleep"
+              onclick="deleteSleepEntry()"
+              title="Borrar registro de esta fecha"
+              class="hidden px-3.5 py-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Accesos rápidos de horas comunes -->
+        <div class="mt-3.5 flex flex-wrap items-center gap-2">
+          <span class="text-xs text-zinc-500">Rápido:</span>
+          <button type="button" onclick="quickFillSleep('5h 30m')" class="text-xs px-2.5 py-1 rounded-lg bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">5h 30m</button>
+          <button type="button" onclick="quickFillSleep('6h 30m')" class="text-xs px-2.5 py-1 rounded-lg bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">6h 30m</button>
+          <button type="button" onclick="quickFillSleep('7h 15m')" class="text-xs px-2.5 py-1 rounded-lg bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">7h 15m</button>
+          <button type="button" onclick="quickFillSleep('8h 00m')" class="text-xs px-2.5 py-1 rounded-lg bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">8h 00m</button>
+          <button type="button" onclick="quickFillSleep('9h 10m')" class="text-xs px-2.5 py-1 rounded-lg bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">9h 10m</button>
+        </div>
+      </div>
+
+      <!-- Métricas Clave de Sueño -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4">
+          <p class="text-xs text-zinc-400">Noches registradas</p>
+          <p id="stat-sleep-nights" class="text-xl sm:text-2xl font-bold text-white mt-1">0</p>
+          <p id="stat-sleep-year-sub" class="text-[11px] text-zinc-500 mt-0.5">en 2026</p>
+        </div>
+        <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4">
+          <p class="text-xs text-zinc-400">Promedio de horas</p>
+          <p id="stat-sleep-avg" class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1">—</p>
+          <p class="text-[11px] text-zinc-500 mt-0.5">duración media</p>
+        </div>
+        <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4">
+          <p class="text-xs text-zinc-400">Racha en verde</p>
+          <p id="stat-sleep-streak" class="text-xl sm:text-2xl font-bold text-emerald-300 mt-1">0 noches</p>
+          <p class="text-[11px] text-zinc-500 mt-0.5">≥ 7h seguidas</p>
+        </div>
+      </div>
+
+      <!-- Calendario Anual Tipo Matriz de Puntos -->
+      <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-3">
+              <h2 class="text-lg sm:text-xl font-semibold text-white tracking-tight">Calendario de sueño</h2>
+              <!-- Selector de Año -->
+              <div class="flex items-center bg-[#0a0a0c] border border-[#26262c] rounded-xl p-0.5">
+                <button onclick="changeSleepYear(2025)" id="btn-year-2025" class="px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-colors">2025</button>
+                <button onclick="changeSleepYear(2026)" id="btn-year-2026" class="px-3 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-white transition-colors">2026</button>
+              </div>
+            </div>
+            <p class="text-xs text-zinc-400 mt-1">Toca o pasa el cursor sobre cualquier punto para ver el detalle o editar ese día.</p>
+          </div>
+
+          <!-- Tooltip / Tarjeta de inspección activa -->
+          <div id="sleep-inspector" class="bg-[#0a0a0c] border border-[#26262c] rounded-xl px-3.5 py-2 text-xs flex items-center gap-2.5 min-h-[38px]">
+            <span id="inspector-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-700 shrink-0"></span>
+            <span id="inspector-text" class="text-zinc-300 font-medium">Hoy: 9 dic 2026 — Sin registrar</span>
+          </div>
+        </div>
+
+        <!-- Contenedor con scroll horizontal suave en móviles -->
+        <div class="overflow-x-auto pb-2">
+          <div class="min-w-[740px]">
+            <!-- Cabecera de Meses -->
+            <div id="sleep-months-header" class="grid grid-cols-12 text-[11px] font-medium text-zinc-400 mb-2 pl-7">
+              <span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span>
+              <span>Jul</span><span>Ago</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dic</span>
+            </div>
+
+            <!-- Matriz con etiquetas de días L-D -->
+            <div class="flex items-start gap-2">
+              <div class="grid grid-rows-7 gap-[5px] text-[10px] text-zinc-500 font-medium pt-[1px] select-none">
+                <span class="h-[13px] leading-[13px]">L</span>
+                <span class="h-[13px] leading-[13px]">M</span>
+                <span class="h-[13px] leading-[13px]">X</span>
+                <span class="h-[13px] leading-[13px]">J</span>
+                <span class="h-[13px] leading-[13px]">V</span>
+                <span class="h-[13px] leading-[13px]">S</span>
+                <span class="h-[13px] leading-[13px]">D</span>
+              </div>
+              <div id="sleep-dots-matrix" class="sleep-grid flex-1">
+                <!-- Se genera dinámicamente por JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Leyenda de Colores -->
+        <div class="pt-3 border-t border-[#26262c] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span class="text-zinc-500 font-medium">Horas dormidas:</span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#ef4444] inline-block"></span> &lt; 6h
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#facc15] inline-block"></span> 6h
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#15803d] inline-block"></span> 7h
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#22c55e] inline-block"></span> 8h
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#4ade80] inline-block"></span> 9h+
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full border border-zinc-700 bg-transparent inline-block"></span>
+            <span>Sin registrar</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 2: APARTADO DE TAREAS              -->
+    <!-- ========================================== -->
+    <section id="view-tasks" class="hidden space-y-6 fade-in">
+
+      <!-- Navegación de Fecha + Barra de Progreso Diario -->
+      <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <!-- Controles de Día -->
+          <div class="flex items-center gap-2">
+            <button onclick="shiftTaskDate(-1)" aria-label="Día anterior" class="p-2.5 rounded-xl bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+
+            <div class="flex items-center gap-2 bg-[#0a0a0c] border border-[#26262c] rounded-xl px-3.5 py-2">
+              <input
+                id="task-date-input"
+                type="date"
+                class="bg-transparent text-sm font-medium text-white outline-none"
+              />
+            </div>
+
+            <button onclick="shiftTaskDate(1)" aria-label="Día siguiente" class="p-2.5 rounded-xl bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-zinc-300 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+
+            <button onclick="goToTaskToday()" id="btn-task-today" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors">
+              Hoy
+            </button>
+          </div>
+
+          <!-- Botón Añadir Tarea + Vista Mensual -->
+          <div class="flex items-center gap-2">
+            <button onclick="toggleMonthlyOverview()" id="btn-monthly-overview" class="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-xs font-medium text-zinc-300 transition-colors flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Historial mensual
+            </button>
+            <button onclick="openTaskModal()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-950/40">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Nueva tarea
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Progreso Ponderado del Día -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="task-selected-day-title" class="font-medium text-zinc-300">Miércoles, 9 de diciembre de 2026</span>
+            <div class="flex items-center gap-3">
+              <span id="task-evaluated-count" class="text-zinc-400">0 / 12 evaluadas</span>
+              <span id="task-day-percentage" class="font-bold text-emerald-400 text-sm">0%</span>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-[#0a0a0c] rounded-full overflow-hidden border border-[#26262c]">
+            <div id="task-progress-bar" class="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Leyenda de Estados y Colores -->
+        <div class="pt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-zinc-400">
+          <span class="text-zinc-500 font-medium">Niveles:</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#15803d]"></span> Bien 100%</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#4ade80]"></span> Completado</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#fde047]"></span> Incompleto</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#d97706]"></span> A medias</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#f87171]"></span> Poco</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#b91c1c]"></span> No hecho</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#27272a] border border-zinc-600"></span> Sin marcar</span>
+        </div>
+      </div>
+
+      <!-- Panel Desplegable de Historial Mensual -->
+      <div id="monthly-overview-panel" class="hidden bg-[#141418] border border-[#26262c] rounded-2xl p-4 sm:p-5 space-y-3 fade-in">
+        <div class="flex items-center justify-between">
+          <h3 id="monthly-overview-title" class="text-sm font-semibold text-white">Resumen mensual — Diciembre 2026</h3>
+          <button onclick="toggleMonthlyOverview()" class="text-xs text-zinc-400 hover:text-white">Cerrar</button>
+        </div>
+        <div class="overflow-x-auto pb-1">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr id="monthly-table-head" class="text-[10px] text-zinc-500 border-b border-[#26262c]">
+                <!-- Generado dinámicamente -->
+              </tr>
+            </thead>
+            <tbody id="monthly-table-body" class="divide-y divide-[#26262c]/50 text-xs">
+              <!-- Generado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Lista de Tareas Diarias -->
+      <div id="tasks-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Se genera dinámicamente por JS -->
+      </div>
+
+      <!-- Calendario Anual de Rendimiento General de Tareas -->
+      <div class="bg-[#141418] border border-[#26262c] rounded-2xl p-4 sm:p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-3">
+              <h2 class="text-lg sm:text-xl font-semibold text-white tracking-tight">Rendimiento anual de tareas</h2>
+              <!-- Selector de Año -->
+              <div class="flex items-center bg-[#0a0a0c] border border-[#26262c] rounded-xl p-0.5">
+                <button onclick="changeTaskCalendarYear(2025)" id="btn-task-year-2025" class="px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-colors">2025</button>
+                <button onclick="changeTaskCalendarYear(2026)" id="btn-task-year-2026" class="px-3 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-white transition-colors">2026</button>
+              </div>
+            </div>
+            <p class="text-xs text-zinc-400 mt-1">Color calculado automáticamente según el promedio diario de tus tareas. Toca un punto para ir a ese día.</p>
+          </div>
+
+          <!-- Inspector interactivo del punto -->
+          <div id="task-calendar-inspector" class="bg-[#0a0a0c] border border-[#26262c] rounded-xl px-3.5 py-2 text-xs flex items-center gap-2.5 min-h-[38px]">
+            <span id="task-inspector-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-700 shrink-0"></span>
+            <span id="task-inspector-text" class="text-zinc-300 font-medium">Hoy: 9 dic 2026 — Sin registrar</span>
+          </div>
+        </div>
+
+        <!-- Métricas de Consistencia de Tareas -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-[#0a0a0c] border border-[#26262c] rounded-xl p-3.5">
+            <p class="text-[11px] text-zinc-400">Días registrados</p>
+            <p id="stat-task-days" class="text-lg sm:text-xl font-bold text-white mt-0.5">0</p>
+            <p id="stat-task-year-sub" class="text-[10px] text-zinc-500 mt-0.5">en 2026</p>
+          </div>
+          <div class="bg-[#0a0a0c] border border-[#26262c] rounded-xl p-3.5">
+            <p class="text-[11px] text-zinc-400">Promedio general</p>
+            <p id="stat-task-avg" class="text-lg sm:text-xl font-bold text-emerald-400 mt-0.5">—</p>
+            <p class="text-[10px] text-zinc-500 mt-0.5">rendimiento medio</p>
+          </div>
+          <div class="bg-[#0a0a0c] border border-[#26262c] rounded-xl p-3.5">
+            <p class="text-[11px] text-zinc-400">Racha en verde</p>
+            <p id="stat-task-streak" class="text-lg sm:text-xl font-bold text-emerald-300 mt-0.5">0 días</p>
+            <p class="text-[10px] text-zinc-500 mt-0.5">≥ 75% seguido</p>
+          </div>
+        </div>
+
+        <!-- Matriz de Puntos Anual (Ene - Dic) -->
+        <div class="overflow-x-auto pb-2">
+          <div class="min-w-[740px]">
+            <!-- Cabecera de Meses -->
+            <div class="grid grid-cols-12 text-[11px] font-medium text-zinc-400 mb-2 pl-7">
+              <span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span>
+              <span>Jul</span><span>Ago</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dic</span>
+            </div>
+
+            <!-- Matriz con etiquetas de días L-D -->
+            <div class="flex items-start gap-2">
+              <div class="grid grid-rows-7 gap-[5px] text-[10px] text-zinc-500 font-medium pt-[1px] select-none">
+                <span class="h-[13px] leading-[13px]">L</span>
+                <span class="h-[13px] leading-[13px]">M</span>
+                <span class="h-[13px] leading-[13px]">X</span>
+                <span class="h-[13px] leading-[13px]">J</span>
+                <span class="h-[13px] leading-[13px]">V</span>
+                <span class="h-[13px] leading-[13px]">S</span>
+                <span class="h-[13px] leading-[13px]">D</span>
+              </div>
+              <div id="task-dots-matrix" class="sleep-grid flex-1">
+                <!-- Se genera dinámicamente por JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Leyenda de Escala de Rendimiento -->
+        <div class="pt-3 border-t border-[#26262c] flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span class="text-zinc-500 font-medium">Rendimiento diario:</span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#15803d] inline-block"></span> Excelente (≥ 90%)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#4ade80] inline-block"></span> Bien (75-89%)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#fde047] inline-block"></span> Regular (60-74%)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#d97706] inline-block"></span> A medias (40-59%)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#f87171] inline-block"></span> Bajo (20-39%)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#b91c1c] inline-block"></span> Muy bajo (&lt; 20%)
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full border border-zinc-700 bg-transparent inline-block"></span>
+            <span>Sin registrar</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast de Notificación Sutil -->
+  <div id="toast-notification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 translate-y-2">
+    <div class="bg-zinc-900 border border-zinc-700 text-zinc-100 text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Guardado</span>
+    </div>
+  </div>
+
+  <!-- Modal para Crear / Editar Tarea -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#141418] border border-[#26262c] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="task-modal-title" class="text-base font-semibold text-white">Nueva tarea</h3>
+        <button onclick="closeTaskModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="edit-task-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label for="task-name-input" class="block text-xs font-medium text-zinc-400 mb-1">Nombre de la tarea</label>
+          <input id="task-name-input" type="text" placeholder="Ej: Meditar" class="w-full bg-[#0a0a0c] border border-[#26262c] focus:border-emerald-500/70 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+        <div>
+          <label for="task-meta-input" class="block text-xs font-medium text-zinc-400 mb-1">Duración o meta</label>
+          <input id="task-meta-input" type="text" placeholder="Ej: 15 min / 2 capítulos" class="w-full bg-[#0a0a0c] border border-[#26262c] focus:border-emerald-500/70 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-delete-task" type="button" onclick="deleteCurrentTask()" class="hidden px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-medium transition-colors">
+          Eliminar tarea
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300 transition-colors">
+            Cancelar
+          </button>
+          <button type="button" onclick="saveTaskFromModal()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-semibold transition-colors">
+            Guardar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Gestión de Datos / Respaldo -->
+  <div id="data-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-[#141418] border border-[#26262c] rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Gestión de datos locales</h3>
+        <button onclick="closeDataModal()" class="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-zinc-400 leading-relaxed">
+        Todos tus registros de sueño y tareas se guardan automáticamente en este navegador (<code class="text-zinc-300">localStorage</code>). Puedes exportar una copia o restaurar tus 12 tareas predeterminadas.
+      </p>
+      <div class="space-y-2">
+        <button onclick="exportBackup()" class="w-full py-2.5 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 flex items-center justify-center gap-2 transition-colors">
+          Exportar copia de seguridad (.json)
+        </button>
+        <button onclick="restoreDefaultTasks()" class="w-full py-2.5 px-4 rounded-xl bg-[#0a0a0c] hover:bg-zinc-800 border border-[#26262c] text-xs font-medium text-zinc-300 transition-colors">
+          Restaurar las 12 tareas principales por defecto
+        </button>
+        <button onclick="confirmClearAllData()" id="btn-clear-all" class="w-full py-2.5 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-xs font-medium text-red-400 transition-colors">
+          Borrar todos los datos registrados
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN INICIAL Y CONSTANTES
+    // =========================================================================
+    const TODAY_STR = '2026-12-09'; // Fecha actual del contexto: 9 de diciembre de 2026
+
+    const STORAGE_KEYS = {
+      SLEEP: 'ritmo_sleep_entries_v1',
+      TASKS: 'ritmo_tasks_list_v1',
+      TASK_LOGS: 'ritmo_task_logs_v1'
+    };
+
+    // Las 12 tareas principales precargadas por defecto
+    const DEFAULT_TASKS = [
+      { id: 't-1', name: 'Caminar perro (mañana)', meta: '30 min' },
+      { id: 't-2', name: 'Leer', meta: '20 min' },
+      { id: 't-3', name: 'Estudiar', meta: '30 min' },
+      { id: 't-4', name: 'Practicar programación', meta: '30 min' },
+      { id: 't-5', name: 'Caminar caminadora', meta: '30 min' },
+      { id: 't-6', name: 'Ajedrez', meta: '20 min' },
+      { id: 't-7', name: 'Aprendizaje', meta: '20 min' },
+      { id: 't-8', name: 'Zetamac', meta: '3 rondas' },
+      { id: 't-9', name: 'Proyecto', meta: '1 hora' },
+      { id: 't-10', name: 'Jugar', meta: '30 min' },
+      { id: 't-11', name: 'Película', meta: 'lo que dure' },
+      { id: 't-12', name: 'Serie', meta: 'lo que dure un capítulo' }
+    ];
+
+    // Niveles de cumplimiento con los códigos de color exactos solicitados
+    const TASK_STATUSES = [
+      { id: 'none',       label: 'Sin marcar',      short: 'Pendiente', color: '#27272a', textColor: '#a1a1aa', border: '#3f3f46', weight: null },
+      { id: 'done_dark',  label: 'Bien (100%)',     short: '100%',      color: '#15803d', textColor: '#ffffff', border: '#166534', weight: 1.0 },
+      { id: 'done_light', label: 'Completado',      short: 'Bien',      color: '#4ade80', textColor: '#052e16', border: '#22c55e', weight: 0.9 },
+      { id: 'inc_light',  label: 'Incompleto',      short: 'Casi',      color: '#fde047', textColor: '#422006', border: '#eab308', weight: 0.65 },
+      { id: 'inc_dark',   label: 'A medias',        short: 'Medias',    color: '#d97706', textColor: '#ffffff', border: '#b45309', weight: 0.45 },
+      { id: 'fail_light', label: 'Poco',            short: 'Poco',      color: '#f87171', textColor: '#450a0a', border: '#ef4444', weight: 0.2 },
+      { id: 'fail_dark',  label: 'No hecho',        short: 'No hecho',  color: '#b91c1c', textColor: '#ffffff', border: '#991b1b', weight: 0.0 }
+    ];
+
+    // =========================================================================
+    // ESTADO DE LA APLICACIÓN
+    // =========================================================================
+    let sleepEntries = {};   // { 'YYYY-MM-DD': number (horas en decimal, ej. 7.5) }
+    let tasksList = [];      // Array de { id, name, meta }
+    let taskLogs = {};       // { 'YYYY-MM-DD': { 't-1': 'done_dark', ... } }
+
+    let selectedSleepYear = 2026;
+    let selectedTaskYear = 2026;
+    let selectedTaskDate = TODAY_STR;
+    let showMonthlyTable = false;
+    let clearConfirmPending = false;
+
+    // =========================================================================
+    // UTILIDADES DE FECHA Y FORMATO
+    // =========================================================================
+    const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const MONTHS_SHORT_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const DAYS_ES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+    function parseLocalDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function toDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatHumanDate(dateStr, short = false) {
+      const d = parseLocalDate(dateStr);
+      const dayName = DAYS_ES[d.getDay()];
+      const dayNum = d.getDate();
+      const monthName = short ? MONTHS_SHORT_ES[d.getMonth()] : MONTHS_ES[d.getMonth()];
+      const year = d.getFullYear();
+      return short ? `${dayName}, ${dayNum} ${monthName} ${year}` : `${dayName}, ${dayNum} de ${monthName} de ${year}`;
+    }
+
+    function formatHoursToHM(decimalHours) {
+      if (decimalHours === null || decimalHours === undefined || isNaN(decimalHours)) return '—';
+      const totalMins = Math.round(decimalHours * 60);
+      const h = Math.floor(totalMins / 60);
+      const m = totalMins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    // Convierte formatos como "7.5", "7,5", "7h 30m", "7h30", "7:30", "8" a horas decimales
+    function parseSleepInput(raw) {
+      if (!raw) return null;
+      const str = raw.trim().toLowerCase().replace(',', '.');
+
+      // Formato HH:MM (ej. 7:30)
+      const colonMatch = str.match(/^(\d{1,2})\s*:\s*(\d{1,2})$/);
+      if (colonMatch) {
+        const h = parseInt(colonMatch[1], 10);
+        const m = parseInt(colonMatch[2], 10);
+        if (h >= 0 && h <= 24 && m >= 0 && m < 60) {
+          return Number((h + m / 60).toFixed(2));
+        }
+        return null;
+      }
+
+      // Formato Xh Ym o Xh (ej. 7h 30m, 7h30m, 7h)
+      const hmMatch = str.match(/^(\d{1,2})\s*h(?:\s*(\d{1,2})\s*m?)?$/);
+      if (hmMatch) {
+        const h = parseInt(hmMatch[1], 10);
+        const m = hmMatch[2] ? parseInt(hmMatch[2], 10) : 0;
+        if (h >= 0 && h <= 24 && m >= 0 && m < 60) {
+          return Number((h + m / 60).toFixed(2));
+        }
+        return null;
+      }
+
+      // Formato numérico decimal (ej. 7.5 o 8)
+      if (/^\d+(\.\d+)?$/.test(str)) {
+        const val = parseFloat(str);
+        if (val >= 0 && val <= 24) {
+          return Number(val.toFixed(2));
+        }
+      }
+
+      return null;
+    }
+
+    function getSleepCategory(hours) {
+      if (hours === null || hours === undefined) {
+        return { label: 'Sin registrar', color: 'transparent', border: '#2e2e36' };
+      }
+      if (hours < 6) {
+        return { label: '< 6h', color: '#ef4444', border: '#ef4444' };
+      }
+      if (hours < 7) {
+        return { label: '6h', color: '#facc15', border: '#eab308' };
+      }
+      if (hours < 8) {
+        return { label: '7h', color: '#15803d', border: '#166534' };
+      }
+      if (hours < 9) {
+        return { label: '8h', color: '#22c55e', border: '#22c55e' };
+      }
+      return { label: '9h+', color: '#4ade80', border: '#4ade80' };
+    }
+
+    // =========================================================================
+    // PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    function loadAllData() {
+      try {
+        const rawSleep = localStorage.getItem(STORAGE_KEYS.SLEEP);
+        sleepEntries = rawSleep ? JSON.parse(rawSleep) : {};
+      } catch (e) {
+        sleepEntries = {};
+      }
+
+      try {
+        const rawTasks = localStorage.getItem(STORAGE_KEYS.TASKS);
+        tasksList = rawTasks ? JSON.parse(rawTasks) : JSON.parse(JSON.stringify(DEFAULT_TASKS));
+        if (!Array.isArray(tasksList) || tasksList.length === 0) {
+          tasksList = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+        }
+      } catch (e) {
+        tasksList = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+      }
+
+      try {
+        const rawLogs = localStorage.getItem(STORAGE_KEYS.TASK_LOGS);
+        taskLogs = rawLogs ? JSON.parse(rawLogs) : {};
+      } catch (e) {
+        taskLogs = {};
+      }
+    }
+
+    function persistSleep() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SLEEP, JSON.stringify(sleepEntries));
+      } catch (e) {
+        console.error('Error guardando sueño:', e);
+      }
+    }
+
+    function persistTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasksList));
+      } catch (e) {
+        console.error('Error guardando tareas:', e);
+      }
+    }
+
+    function persistTaskLogs() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TASK_LOGS, JSON.stringify(taskLogs));
+      } catch (e) {
+        console.error('Error guardando registros de tareas:', e);
+      }
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN ENTRE PESTAÑAS Y TOAST
+    // =========================================================================
+    function switchTab(tabName) {
+      const viewSleep = document.getElementById('view-sleep');
+      const viewTasks = document.getElementById('view-tasks');
+      const tabSleep = document.getElementById('tab-sleep');
+      const tabTasks = document.getElementById('tab-tasks');
+
+      if (tabName === 'sleep') {
+        viewSleep.classList.remove('hidden');
+        viewTasks.classList.add('hidden');
+        tabSleep.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all bg-zinc-800 text-white shadow-sm';
+        tabTasks.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200';
+        renderSleepView();
+      } else {
+        viewTasks.classList.remove('hidden');
+        viewSleep.classList.add('hidden');
+        tabTasks.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all bg-zinc-800 text-white shadow-sm';
+        tabSleep.className = 'flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-medium transition-all text-zinc-400 hover:text-zinc-200';
+        renderTasksView();
+      }
+    }
+
+    let toastTimeout = null;
+    function showToast(message, color = '#4ade80') {
+      const toast = document.getElementById('toast-notification');
+      const msgEl = document.getElementById('toast-message');
+      const dotEl = document.getElementById('toast-dot');
+      if (!toast || !msgEl || !dotEl) return;
+
+      msgEl.textContent = message;
+      dotEl.style.backgroundColor = color;
+      toast.classList.remove('opacity-0', 'translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // LÓGICA DEL APARTADO DE SUEÑO
+    // =========================================================================
+    function syncSleepDateInputUI() {
+      const dateInput = document.getElementById('sleep-date-input');
+      const hoursInput = document.getElementById('sleep-hours-input');
+      const deleteBtn = document.getElementById('btn-delete-sleep');
+      const preview = document.getElementById('sleep-parsed-preview');
+
+      const dStr = dateInput.value || TODAY_STR;
+      if (sleepEntries[dStr] !== undefined) {
+        hoursInput.value = formatHoursToHM(sleepEntries[dStr]);
+        deleteBtn.classList.remove('hidden');
+        preview.textContent = formatHoursToHM(sleepEntries[dStr]);
+        preview.classList.remove('hidden');
+      } else {
+        hoursInput.value = '';
+        deleteBtn.classList.add('hidden');
+        preview.classList.add('hidden');
+      }
+    }
+
+    function quickFillSleep(val) {
+      const input = document.getElementById('sleep-hours-input');
+      input.value = val;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    function saveSleepEntry() {
+      const dateStr = document.getElementById('sleep-date-input').value || TODAY_STR;
+      const rawVal = document.getElementById('sleep-hours-input').value;
+      const parsed = parseSleepInput(rawVal);
+
+      if (parsed === null) {
+        showToast('Formato no válido. Usa ej: 7.5, 7h 30m o 8', '#ef4444');
+        return;
+      }
+
+      sleepEntries[dateStr] = parsed;
+      persistSleep();
+
+      const yr = parseInt(dateStr.split('-')[0], 10);
+      if (yr === 2025 || yr === 2026) {
+        selectedSleepYear = yr;
+      }
+
+      syncSleepDateInputUI();
+      renderSleepView();
+      const cat = getSleepCategory(parsed);
+      showToast(`Sueño guardado: ${formatHoursToHM(parsed)} (${cat.label})`, cat.color);
+    }
+
+    function deleteSleepEntry() {
+      const dateStr = document.getElementById('sleep-date-input').value || TODAY_STR;
+      if (sleepEntries[dateStr] !== undefined) {
+        delete sleepEntries[dateStr];
+        persistSleep();
+        syncSleepDateInputUI();
+        renderSleepView();
+        showToast('Registro de sueño eliminado', '#f87171');
+      }
+    }
+
+    function changeSleepYear(year) {
+      selectedSleepYear = year;
+      renderSleepView();
+    }
+
+    function updateSleepInspector(dateStr) {
+      const dot = document.getElementById('inspector-dot');
+      const text = document.getElementById('inspector-text');
+      const hrs = sleepEntries[dateStr];
+      const cat = getSleepCategory(hrs);
+      const labelPrefix = dateStr === TODAY_STR ? 'Hoy: ' : '';
+
+      if (hrs !== undefined) {
+        dot.style.backgroundColor = cat.color;
+        dot.style.border = 'none';
+        text.textContent = `${labelPrefix}${formatHumanDate(dateStr, true)} — ${formatHoursToHM(hrs)} (${cat.label})`;
+      } else {
+        dot.style.backgroundColor = 'transparent';
+        dot.style.border = '1px solid #52525b';
+        text.textContent = `${labelPrefix}${formatHumanDate(dateStr, true)} — Sin registrar`;
+      }
+    }
+
+    function buildYearMatrix(containerId, year, getDayVisualFn, onSelectDayFn, onHoverDayFn) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const jan1 = new Date(year, 0, 1);
+      // Lunes = 0, ..., Domingo = 6
+      const startOffset = (jan1.getDay() + 6) % 7;
+
+      // Celdas vacías iniciales para alinear el 1 de enero con su día de la semana
+      for (let i = 0; i < startOffset; i++) {
+        const spacer = document.createElement('div');
+        spacer.className = 'w-[12px] h-[12px] sm:w-[13px] sm:h-[13px]';
+        container.appendChild(spacer);
+      }
+
+      const isLeap = (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+      const totalDays = isLeap ? 366 : 365;
+
+      for (let dayIdx = 0; dayIdx < totalDays; dayIdx++) {
+        const current = new Date(year, 0, 1 + dayIdx);
+        const dateStr = toDateStr(current);
+        const visual = getDayVisualFn(dateStr);
+
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'sleep-dot focus:outline-none';
+        dot.setAttribute('aria-label', `${formatHumanDate(dateStr, true)}: ${visual.tooltip}`);
+        dot.title = `${formatHumanDate(dateStr, true)} • ${visual.tooltip}`;
+
+        if (visual.filled) {
+          dot.style.backgroundColor = visual.color;
+          dot.style.border = `1px solid ${visual.border}`;
+        } else {
+          dot.style.backgroundColor = 'transparent';
+          dot.style.border = '1px solid #2e2e36';
+        }
+
+        if (dateStr === TODAY_STR) {
+          dot.style.boxShadow = '0 0 0 2px #0a0a0c, 0 0 0 3.5px #ffffff';
+        }
+
+        dot.addEventListener('mouseenter', () => onHoverDayFn(dateStr));
+        dot.addEventListener('click', () => onSelectDayFn(dateStr));
+
+        container.appendChild(dot);
+      }
+    }
+
+    function renderSleepView() {
+      // Actualizar botones de año
+      const btn25 = document.getElementById('btn-year-2025');
+      const btn26 = document.getElementById('btn-year-2026');
+      if (selectedSleepYear === 2025) {
+        btn25.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-white transition-colors';
+        btn26.className = 'px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-colors';
+      } else {
+        btn26.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-white transition-colors';
+        btn25.className = 'px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-colors';
+      }
+
+      // Calcular métricas del año seleccionado
+      const yearPrefix = `${selectedSleepYear}-`;
+      const yearValues = Object.entries(sleepEntries)
+        .filter(([d]) => d.startsWith(yearPrefix))
+        .map(([, h]) => h);
+
+      document.getElementById('stat-sleep-nights').textContent = yearValues.length;
+      document.getElementById('stat-sleep-year-sub').textContent = `en ${selectedSleepYear}`;
+
+      if (yearValues.length > 0) {
+        const sum = yearValues.reduce((acc, v) => acc + v, 0);
+        document.getElementById('stat-sleep-avg').textContent = formatHoursToHM(sum / yearValues.length);
+      } else {
+        document.getElementById('stat-sleep-avg').textContent = '—';
+      }
+
+      // Calcular racha en verde (>= 7h) hacia atrás desde la fecha registrada más reciente
+      const sortedDates = Object.keys(sleepEntries).sort();
+      let streak = 0;
+      for (let i = sortedDates.length - 1; i >= 0; i--) {
+        const dStr = sortedDates[i];
+        if (sleepEntries[dStr] >= 7) {
+          if (i < sortedDates.length - 1) {
+            const curr = parseLocalDate(dStr);
+            const next = parseLocalDate(sortedDates[i + 1]);
+            const diffDays = Math.round((next - curr) / (1000 * 60 * 60 * 24));
+            if (diffDays !== 1) break;
+          }
+          streak++;
+        } else {
+          break;
+        }
+      }
+      document.getElementById('stat-sleep-streak').textContent = `${streak} ${streak === 1 ? 'noche' : 'noches'}`;
+
+      // Renderizar matriz de puntos
+      buildYearMatrix(
+        'sleep-dots-matrix',
+        selectedSleepYear,
+        (dateStr) => {
+          const hrs = sleepEntries[dateStr];
+          const cat = getSleepCategory(hrs);
+          return {
+            filled: hrs !== undefined,
+            color: cat.color,
+            border: cat.border,
+            tooltip: hrs !== undefined ? `${formatHoursToHM(hrs)} (${cat.label})` : 'Sin registrar'
+          };
+        },
+        (dateStr) => {
+          document.getElementById('sleep-date-input').value = dateStr;
+          syncSleepDateInputUI();
+          updateSleepInspector(dateStr);
+          document.getElementById('sleep-hours-input').focus();
+        },
+        (dateStr) => {
+          updateSleepInspector(dateStr);
+        }
+      );
+
+      updateSleepInspector(document.getElementById('sleep-date-input').value || TODAY_STR);
+    }
+
+    // =========================================================================
+    // LÓGICA DEL APARTADO DE TAREAS
+    // =========================================================================
+    function getStatusObj(statusId) {
+      return TASK_STATUSES.find((s) => s.id === statusId) || TASK_STATUSES[0];
+    }
+
+    function getDayTaskPerformance(dateStr) {
+      const dayLog = taskLogs[dateStr] || {};
+      let evaluated = 0;
+      let totalWeight = 0;
+
+      tasksList.forEach((task) => {
+        const stId = dayLog[task.id] || 'none';
+        const st = getStatusObj(stId);
+        if (st.weight !== null) {
+          evaluated++;
+          totalWeight += st.weight;
+        }
+      });
+
+      if (evaluated === 0) {
+        return { evaluated: 0, total: tasksList.length, percentage: null };
+      }
+
+      const percentage = Math.round((totalWeight / evaluated) * 100);
+      return { evaluated, total: tasksList.length, percentage };
+    }
+
+    function getPerformanceCategory(pct) {
+      if (pct === null || pct === undefined) {
+        return { label: 'Sin registrar', color: 'transparent', border: '#2e2e36' };
+      }
+      if (pct >= 90) return { label: 'Excelente', color: '#15803d', border: '#166534' };
+      if (pct >= 75) return { label: 'Bien', color: '#4ade80', border: '#22c55e' };
+      if (pct >= 60) return { label: 'Regular', color: '#fde047', border: '#eab308' };
+      if (pct >= 40) return { label: 'A medias', color: '#d97706', border: '#b45309' };
+      if (pct >= 20) return { label: 'Bajo', color: '#f87171', border: '#ef4444' };
+      return { label: 'Muy bajo', color: '#b91c1c', border: '#991b1b' };
+    }
+
+    function setTaskStatus(taskId, statusId) {
+      if (!taskLogs[selectedTaskDate]) {
+        taskLogs[selectedTaskDate] = {};
+      }
+      if (statusId === 'none') {
+        delete taskLogs[selectedTaskDate][taskId];
+        if (Object.keys(taskLogs[selectedTaskDate]).length === 0) {
+          delete taskLogs[selectedTaskDate];
+        }
+      } else {
+        taskLogs[selectedTaskDate][taskId] = statusId;
+      }
+      persistTaskLogs();
+      renderTasksView();
+    }
+
+    function cycleTaskStatus(taskId) {
+      const currentId = (taskLogs[selectedTaskDate] && taskLogs[selectedTaskDate][taskId]) || 'none';
+      const idx = TASK_STATUSES.findIndex((s) => s.id === currentId);
+      const next = TASK_STATUSES[(idx + 1) % TASK_STATUSES.length];
+      setTaskStatus(taskId, next.id);
+    }
+
+    function shiftTaskDate(deltaDays) {
+      const d = parseLocalDate(selectedTaskDate);
+      d.setDate(d.getDate() + deltaDays);
+      selectedTaskDate = toDateStr(d);
+      document.getElementById('task-date-input').value = selectedTaskDate;
+      const yr = d.getFullYear();
+      if (yr === 2025 || yr === 2026) selectedTaskYear = yr;
+      renderTasksView();
+    }
+
+    function goToTaskToday() {
+      selectedTaskDate = TODAY_STR;
+      selectedTaskYear = 2026;
+      document.getElementById('task-date-input').value = selectedTaskDate;
+      renderTasksView();
+    }
+
+    function changeTaskCalendarYear(year) {
+      selectedTaskYear = year;
+      renderTaskAnnualCalendar();
+    }
+
+    function updateTaskCalendarInspector(dateStr) {
+      const dot = document.getElementById('task-inspector-dot');
+      const text = document.getElementById('task-inspector-text');
+      const perf = getDayTaskPerformance(dateStr);
+      const cat = getPerformanceCategory(perf.percentage);
+      const prefix = dateStr === TODAY_STR ? 'Hoy: ' : '';
+
+      if (perf.percentage !== null) {
+        dot.style.backgroundColor = cat.color;
+        dot.style.border = 'none';
+        text.textContent = `${prefix}${formatHumanDate(dateStr, true)} — ${perf.percentage}% (${cat.label} · ${perf.evaluated}/${perf.total})`;
+      } else {
+        dot.style.backgroundColor = 'transparent';
+        dot.style.border = '1px solid #52525b';
+        text.textContent = `${prefix}${formatHumanDate(dateStr, true)} — Sin registrar`;
+      }
+    }
+
+    function renderTaskAnnualCalendar() {
+      const btn25 = document.getElementById('btn-task-year-2025');
+      const btn26 = document.getElementById('btn-task-year-2026');
+      if (selectedTaskYear === 2025) {
+        btn25.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-white transition-colors';
+        btn26.className = 'px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-colors';
+      } else {
+        btn26.className = 'px-3 py-1 rounded-lg text-xs font-medium bg-zinc-800 text-white transition-colors';
+        btn25.className = 'px-3 py-1 rounded-lg text-xs font-medium text-zinc-400 hover:text-white transition-colors';
+      }
+
+      const yearPrefix = `${selectedTaskYear}-`;
+      const dayPercentages = [];
+      Object.keys(taskLogs).forEach((dStr) => {
+        if (dStr.startsWith(yearPrefix)) {
+          const perf = getDayTaskPerformance(dStr);
+          if (perf.percentage !== null) {
+            dayPercentages.push({ dateStr: dStr, pct: perf.percentage });
+          }
+        }
+      });
+
+      document.getElementById('stat-task-days').textContent = dayPercentages.length;
+      document.getElementById('stat-task-year-sub').textContent = `en ${selectedTaskYear}`;
+
+      if (dayPercentages.length > 0) {
+        const avg = Math.round(dayPercentages.reduce((acc, item) => acc + item.pct, 0) / dayPercentages.length);
+        document.getElementById('stat-task-avg').textContent = `${avg}%`;
+      } else {
+        document.getElementById('stat-task-avg').textContent = '—';
+      }
+
+      // Calcular racha en verde (>= 75%)
+      const allActiveDates = Object.keys(taskLogs)
+        .map((dStr) => ({ dateStr: dStr, perf: getDayTaskPerformance(dStr) }))
+        .filter((item) => item.perf.percentage !== null)
+        .sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+
+      let streak = 0;
+      for (let i = allActiveDates.length - 1; i >= 0; i--) {
+        if (allActiveDates[i].perf.percentage >= 75) {
+          if (i < allActiveDates.length - 1) {
+            const curr = parseLocalDate(allActiveDates[i].dateStr);
+            const next = parseLocalDate(allActiveDates[i + 1].dateStr);
+            const diffDays = Math.round((next - curr) / (1000 * 60 * 60 * 24));
+            if (diffDays !== 1) break;
+          }
+          streak++;
+        } else {
+          break;
+        }
+      }
+      document.getElementById('stat-task-streak').textContent = `${streak} ${streak === 1 ? 'día' : 'días'}`;
+
+      buildYearMatrix(
+        'task-dots-matrix',
+        selectedTaskYear,
+        (dateStr) => {
+          const perf = getDayTaskPerformance(dateStr);
+          const cat = getPerformanceCategory(perf.percentage);
+          return {
+            filled: perf.percentage !== null,
+            color: cat.color,
+            border: cat.border,
+            tooltip: perf.percentage !== null ? `${perf.percentage}% (${cat.label})` : 'Sin registrar'
+          };
+        },
+        (dateStr) => {
+          selectedTaskDate = dateStr;
+          document.getElementById('task-date-input').value = dateStr;
+          renderTasksView();
+        },
+        (dateStr) => {
+          updateTaskCalendarInspector(dateStr);
+        }
+      );
+
+      updateTaskCalendarInspector(selectedTaskDate);
+    }
+
+    function toggleMonthlyOverview() {
+      showMonthlyTable = !showMonthlyTable;
+      const panel = document.getElementById('monthly-overview-panel');
+      if (showMonthlyTable) {
+        panel.classList.remove('hidden');
+        renderMonthlyOverview();
+      } else {
+        panel.classList.add('hidden');
+      }
+    }
+
+    function renderMonthlyOverview() {
+      const d = parseLocalDate(selectedTaskDate);
+      const year = d.getFullYear();
+      const month = d.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      document.getElementById('monthly-overview-title').textContent =
+        `Resumen mensual — ${MONTHS_ES[month].charAt(0).toUpperCase() + MONTHS_ES[month].slice(1)} ${year}`;
+
+      const headRow = document.getElementById('monthly-table-head');
+      let headHtml = '<th class="py-2 pr-3 font-medium text-zinc-400 sticky left-0 bg-[#141418]">Tarea</th>';
+      for (let day = 1; day <= daysInMonth; day++) {
+        headHtml += `<th class="py-2 px-0.5 text-center font-normal">${day}</th>`;
+      }
+      headRow.innerHTML = headHtml;
+
+      const bodyEl = document.getElementById('monthly-table-body');
+      bodyEl.innerHTML = tasksList.map((task) => {
+        let cells = `<td class="py-2 pr-3 font-medium text-zinc-200 whitespace-nowrap sticky left-0 bg-[#141418]">${task.name}</td>`;
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const stId = (taskLogs[dStr] && taskLogs[dStr][task.id]) || 'none';
+          const st = getStatusObj(stId);
+          const bg = stId === 'none' ? 'transparent' : st.color;
+          const border = stId === 'none' ? '1px solid #2e2e36' : 'none';
+          cells += `
+            <td class="py-1.5 px-0.5 text-center">
+              <button
+                type="button"
+                onclick="selectedTaskDate='${dStr}'; document.getElementById('task-date-input').value='${dStr}'; renderTasksView();"
+                title="${day} ${MONTHS_SHORT_ES[month]}: ${st.label}"
+                class="w-3 h-3 rounded-full inline-block hover:scale-125 transition-transform"
+                style="background-color: ${bg}; border: ${border};"
+              ></button>
+            </td>`;
+        }
+        return `<tr>${cells}</tr>`;
+      }).join('');
+    }
+
+    function renderTasksView() {
+      const dateInput = document.getElementById('task-date-input');
+      if (dateInput) dateInput.value = selectedTaskDate;
+
+      // Título del día y progreso
+      const titleSuffix = selectedTaskDate === TODAY_STR ? ' (Hoy)' : '';
+      document.getElementById('task-selected-day-title').textContent = formatHumanDate(selectedTaskDate, false) + titleSuffix;
+
+      const perf = getDayTaskPerformance(selectedTaskDate);
+      const pct = perf.percentage !== null ? perf.percentage : 0;
+      document.getElementById('task-evaluated-count').textContent = `${perf.evaluated} / ${perf.total} evaluadas`;
+      document.getElementById('task-day-percentage').textContent = `${pct}%`;
+      document.getElementById('task-progress-bar').style.width = `${pct}%`;
+
+      // Obtener los 7 días de la semana (Lunes a Domingo) del día seleccionado
+      const currDate = parseLocalDate(selectedTaskDate);
+      const mondayOffset = (currDate.getDay() + 6) % 7;
+      const monday = new Date(currDate);
+      monday.setDate(currDate.getDate() - mondayOffset);
+      const weekDates = [];
+      const weekLabels = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+      for (let i = 0; i < 7; i++) {
+        const wd = new Date(monday);
+        wd.setDate(monday.getDate() + i);
+        weekDates.push({ dateStr: toDateStr(wd), label: weekLabels[i] });
+      }
+
+      const container = document.getElementById('tasks-list-container');
+      const dayLog = taskLogs[selectedTaskDate] || {};
+
+      container.innerHTML = tasksList.map((task) => {
+        const currentStatusId = dayLog[task.id] || 'none';
+        const currentStatus = getStatusObj(currentStatusId);
+
+        const weekDotsHtml = weekDates.map((wd) => {
+          const stId = (taskLogs[wd.dateStr] && taskLogs[wd.dateStr][task.id]) || 'none';
+          const st = getStatusObj(stId);
+          const isSelectedDay = wd.dateStr === selectedTaskDate;
+          const bg = stId === 'none' ? '#1f1f24' : st.color;
+          const ring = isSelectedDay ? 'ring-2 ring-white/80 ring-offset-1 ring-offset-[#141418]' : '';
+          return `
+            <div class="flex flex-col items-center gap-0.5">
+              <span class="w-2.5 h-2.5 rounded-full ${ring}" style="background-color: ${bg};"></span>
+              <span class="text-[9px] ${isSelectedDay ? 'text-white font-bold' : 'text-zinc-500'}">${wd.label}</span>
+            </div>
+          `;
+        }).join('');
+
+        const pillsHtml = TASK_STATUSES.filter((s) => s.id !== 'none').map((st) => {
+          const active = st.id === currentStatusId;
+          return `
+            <button
+              type="button"
+              onclick="setTaskStatus('${task.id}', '${active ? 'none' : st.id}')"
+              title="${st.label}"
+              class="h-6 px-2 rounded-lg text-[10px] font-semibold transition-all flex items-center gap-1 ${active ? 'scale-105 ring-2 ring-white/80' : 'opacity-75 hover:opacity-100'}"
+              style="background-color: ${st.color}; color: ${st.textColor};"
+            >
+              ${st.short}
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-[#141418] border border-[#26262c] hover:border-zinc-700 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-semibold text-zinc-100 truncate">${task.name}</h3>
+                  <button
+                    type="button"
+                    onclick="openTaskModal('${task.id}')"
+                    title="Editar tarea"
+                    class="text-zinc-500 hover:text-zinc-300 p-1 rounded-lg transition-colors shrink-0"
+                  >
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">${task.meta || 'Diaria'}</p>
+              </div>
+
+              <!-- Botón principal de ciclo rápido -->
+              <button
+                type="button"
+                onclick="cycleTaskStatus('${task.id}')"
+                title="Clic para cambiar nivel de cumplimiento"
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all active:scale-95 shrink-0 border"
+                style="background-color: ${currentStatus.color}; color: ${currentStatus.textColor}; border-color: ${currentStatus.border};"
+              >
+                ${currentStatus.label}
+              </button>
+            </div>
+
+            <!-- Fila inferior: selector directo de colores + mini-semana -->
+            <div class="pt-2.5 border-t border-[#26262c]/70 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1">
+                ${pillsHtml}
+              </div>
+              <div class="flex items-center gap-1.5 pl-1">
+                ${weekDotsHtml}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (showMonthlyTable) {
+        renderMonthlyOverview();
+      }
+      renderTaskAnnualCalendar();
+    }
+
+    // =========================================================================
+    // MODALES DE TAREAS Y GESTIÓN DE DATOS
+    // =========================================================================
+    function openTaskModal(taskId = null) {
+      const modal = document.getElementById('task-modal');
+      const titleEl = document.getElementById('task-modal-title');
+      const idInput = document.getElementById('edit-task-id');
+      const nameInput = document.getElementById('task-name-input');
+      const metaInput = document.getElementById('task-meta-input');
+      const deleteBtn = document.getElementById('btn-delete-task');
+
+      if (taskId) {
+        const existing = tasksList.find((t) => t.id === taskId);
+        if (!existing) return;
+        titleEl.textContent = 'Editar tarea';
+        idInput.value = existing.id;
+        nameInput.value = existing.name;
+        metaInput.value = existing.meta || '';
+        deleteBtn.classList.remove('hidden');
+      } else {
+        titleEl.textContent = 'Nueva tarea';
+        idInput.value = '';
+        nameInput.value = '';
+        metaInput.value = '';
+        deleteBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      nameInput.focus();
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveTaskFromModal() {
+      const id = document.getElementById('edit-task-id').value;
+      const name = document.getElementById('task-name-input').value.trim();
+      const meta = document.getElementById('task-meta-input').value.trim();
+
+      if (!name) {
+        showToast('Escribe el nombre de la tarea', '#ef4444');
+        return;
+      }
+
+      if (id) {
+        const idx = tasksList.findIndex((t) => t.id === id);
+        if (idx !== -1) {
+          tasksList[idx].name = name;
+          tasksList[idx].meta = meta;
+        }
+        showToast('Tarea actualizada');
+      } else {
+        tasksList.push({
+          id: 't-' + Date.now(),
+          name,
+          meta
+        });
+        showToast('Nueva tarea añadida');
+      }
+
+      persistTasks();
+      closeTaskModal();
+      renderTasksView();
+    }
+
+    function deleteCurrentTask() {
+      const id = document.getElementById('edit-task-id').value;
+      if (!id) return;
+      tasksList = tasksList.filter((t) => t.id !== id);
+      persistTasks();
+      closeTaskModal();
+      renderTasksView();
+      showToast('Tarea eliminada', '#f87171');
+    }
+
+    function openDataModal() {
+      clearConfirmPending = false;
+      const btnClear = document.getElementById('btn-clear-all');
+      if (btnClear) btnClear.textContent = 'Borrar todos los datos registrados';
+      const modal = document.getElementById('data-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDataModal() {
+      const modal = document.getElementById('data-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function exportBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        sleepEntries,
+        tasksList,
+        taskLogs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ritmo-backup-${TODAY_STR}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Copia de seguridad descargada');
+    }
+
+    function restoreDefaultTasks() {
+      tasksList = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+      persistTasks();
+      closeDataModal();
+      renderTasksView();
+      showToast('12 tareas principales restauradas');
+    }
+
+    function confirmClearAllData() {
+      const btn = document.getElementById('btn-clear-all');
+      if (!clearConfirmPending) {
+        clearConfirmPending = true;
+        btn.textContent = 'Haz clic otra vez para confirmar el borrado';
+        return;
+      }
+      sleepEntries = {};
+      taskLogs = {};
+      tasksList = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+      persistSleep();
+      persistTaskLogs();
+      persistTasks();
+      clearConfirmPending = false;
+      closeDataModal();
+      syncSleepDateInputUI();
+      renderSleepView();
+      renderTasksView();
+      showToast('Todos los datos fueron borrados', '#ef4444');
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN AL CARGAR LA PÁGINA
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+
+      // Configurar fecha de hoy por defecto
+      document.getElementById('header-today-label').textContent = formatHumanDate(TODAY_STR, true);
+      const sleepDateInput = document.getElementById('sleep-date-input');
+      sleepDateInput.value = TODAY_STR;
+
+      const taskDateInput = document.getElementById('task-date-input');
+      taskDateInput.value = TODAY_STR;
+
+      // Listeners de entrada de sueño
+      const sleepHoursInput = document.getElementById('sleep-hours-input');
+      const previewEl = document.getElementById('sleep-parsed-preview');
+
+      sleepHoursInput.addEventListener('input', () => {
+        const parsed = parseSleepInput(sleepHoursInput.value);
+        if (parsed !== null) {
+          const cat = getSleepCategory(parsed);
+          previewEl.textContent = `${formatHoursToHM(parsed)} • ${cat.label}`;
+          previewEl.style.color = cat.color;
+          previewEl.classList.remove('hidden');
+        } else {
+          previewEl.classList.add('hidden');
+        }
+      });
+
+      sleepHoursInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveSleepEntry();
+        }
+      });
+
+      sleepDateInput.addEventListener('change', () => {
+        if (!sleepDateInput.value) sleepDateInput.value = TODAY_STR;
+        const yr = parseInt(sleepDateInput.value.split('-')[0], 10);
+        if (yr === 2025 || yr === 2026) selectedSleepYear = yr;
+        syncSleepDateInputUI();
+        renderSleepView();
+      });
+
+      taskDateInput.addEventListener('change', () => {
+        selectedTaskDate = taskDateInput.value || TODAY_STR;
+        const yr = parseInt(selectedTaskDate.split('-')[0], 10);
+        if (yr === 2025 || yr === 2026) selectedTaskYear = yr;
+        renderTasksView();
+      });
+
+      const mobileDataBtn = document.getElementById('btn-open-data-modal');
+      if (mobileDataBtn) {
+        mobileDataBtn.addEventListener('click', openDataModal);
+      }
+
+      // Render inicial
+      syncSleepDateInputUI();
+      renderSleepView();
+      renderTasksView();
+    });
+  </script>
+</body>
+</html>
